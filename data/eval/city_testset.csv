@@ -1,0 +1,6 @@
+id,question,city,year,expected_units_sold,note
+1,How many units were sold in Montreal in 2023?,Montreal,2023,7764,Group-by check 2026-11-26; all 17 cities sum to 162430
+2,How many units were sold in Saguenay in 2023?,Saguenay,2023,12835,Group-by check 2026-11-26
+3,How many units were sold in Blainville in 2023?,Blainville,2023,5947,Group-by check 2026-11-26
+4,How many units were sold in Laval in 2023?,Laval,2023,9481,Group-by check 2026-11-26
+5,How many units were sold in Gatineau in 2023?,Gatineau,2023,8371,Group-by check 2026-11-26

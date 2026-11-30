@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from modules.agents.guard import UnsafeSQL, check_read_only  # noqa: E402
-from modules.agents.sql_gen import generate_sql, kpi_part  # noqa: E402
+from modules.agents.sql_gen import generate_checked_sql, kpi_part  # noqa: E402
 from modules.llm.factory import get_llm  # noqa: E402
 
 
@@ -31,12 +31,11 @@ def main():
     llm = get_llm()
     results = []
     for row in rows:
-        sql = generate_sql(kpi_part(row["question"]), llm)
-        try:
-            check_read_only(sql)
-            guard_ok, guard_error = True, ""
-        except UnsafeSQL as error:
-            guard_ok, guard_error = False, str(error)
+        # Same path as the agent: one retry if the guard rejects the statement.
+        sql, guard_error = generate_checked_sql(
+            kpi_part(row["question"]), llm, check_read_only, UnsafeSQL
+        )
+        guard_ok = not guard_error
         results.append({
             "id": row.get("id", ""),
             "question": row["question"],

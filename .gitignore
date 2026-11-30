@@ -4,3 +4,7 @@ __pycache__/
 mlruns/
 data/raw/*.csv
 data/index/
+*.doc
+*.docx
+*.ppt
+*.pptx

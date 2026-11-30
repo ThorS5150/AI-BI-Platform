@@ -1,11 +1,5 @@
-"""Selects the LLM adapter from LLM_PROVIDER (.env): 'local' (Ollama) or 'huggingface'."""
+"""Selects the LLM adapter from LLM_PROVIDER (.env): 'local' (Ollama), 'huggingface' or 'anthropic'."""
 import os
-from pathlib import Path
-
-from dotenv import load_dotenv
-
-# Loads .env from the project root into os.environ, if the file exists
-load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 
 def get_llm():
@@ -16,4 +10,9 @@ def get_llm():
     if provider == "local":
         from modules.llm.local import OllamaClient
         return OllamaClient()
-    raise ValueError(f"Unknown LLM_PROVIDER: {provider!r} (use 'local' or 'huggingface')")
+    if provider == "anthropic":
+        from modules.llm.anthropic_api import AnthropicClient
+        return AnthropicClient()
+    raise ValueError(
+        f"Unknown LLM_PROVIDER: {provider!r} (use 'local', 'huggingface' or 'anthropic')"
+    )

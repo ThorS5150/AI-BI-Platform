@@ -37,15 +37,15 @@ POLICY_WORDS = re.compile(
     re.IGNORECASE,
 )
 
-
+# The graph is routing according to the wording (defined above) in the Question and returns the tools that have to be used for the process
 def route(question: str) -> list[str]:
     """Return the tools for a question, in call order, at most MAX_TOOL_CALLS."""
-    is_forecast = bool(FORECAST_WORDS.search(question))
+    is_forecast = bool(FORECAST_WORDS.search(question)) # if a match regarding Forecast is found regarding the question : True else false
     tools = []
-    if is_forecast:
+    if is_forecast: # if Question of the chatbot is referenced to a Forecast than append forecast to the toolset
         tools.append("forecast")
-    if KPI_SPECIFIC.search(question) or (KPI_GENERIC.search(question) and not is_forecast):
+    if KPI_SPECIFIC.search(question) or (KPI_GENERIC.search(question) and not is_forecast): # if Question of the chatbot is referenced to a KPI
         tools.append("kpi")
-    if POLICY_WORDS.search(question):
+    if POLICY_WORDS.search(question): # if Question of the chatbot is referenced to a Policy 
         tools.append("rag")
     return tools[:MAX_TOOL_CALLS] or ["rag"]

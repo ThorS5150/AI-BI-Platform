@@ -1,0 +1,1 @@
+"""FastAPI interface for the agent (docs/02, build step 2)."""

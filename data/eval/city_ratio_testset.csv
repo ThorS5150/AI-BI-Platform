@@ -1,0 +1,6 @@
+id,question,city,year,kpi,expected_value,note
+1,What was the average revenue per car in Montreal in 2023?,Montreal,2023,"2023,avg_revenue_per_unit",73379.7269,Fill from manual query 1
+2,What is the lead to test drive rate in Laval in 2023?,Laval,2023,lead_to_test_drive_rate,0.4176,Fill from manual query 2
+3,What was the average discount per unit in Gatineau in 2023?,Gatineau,2023,avg_discount_per_unit,467.7816,Fill from manual query 3
+4,What was the average revenue per unit in Quebec City in 2023?,Quebec City,2023,avg_revenue_per_unit,76267.4061,Fill from manual query 4
+5,What is the lead to test drive rate in Saguenay in 2023?,Saguenay,2023,lead_to_test_drive_rate,0.4501,Fill from manual query 5

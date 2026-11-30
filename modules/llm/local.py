@@ -3,7 +3,7 @@ import os
 import requests
 
 #DEFAULT_MODEL = os.getenv("LLM_MODEL", "qwen2.5:3b-instruct")
-DEFAULT_MODEL = os.getenv("LLM_MODEL", "qwen2.5:7b-instruct")
+DEFAULT_MODEL = os.getenv("LLM_MODEL", "qwen2.5:7b-instruct") 
 DEFAULT_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 
 

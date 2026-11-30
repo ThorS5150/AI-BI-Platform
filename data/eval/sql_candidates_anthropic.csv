@@ -1,0 +1,27 @@
+id,question,sql,guard_ok,guard_error
+1,What were our earnings in 2024?,,False,Only SELECT statements are allowed (CTEs are not supported).
+2,How many deals closed in 2023?,,False,Only SELECT statements are allowed (CTEs are not supported).
+3,What is the gross take per vehicle sold in 2022?,,False,Only SELECT statements are allowed (CTEs are not supported).
+4,Show the inventory levels in 2025,,False,Only SELECT statements are allowed (CTEs are not supported).
+5,What share of days had no sales at all in 2021?,,False,Only SELECT statements are allowed (CTEs are not supported).
+6,How many inquiries turned into test drives in 2024?,"SELECT SUM(f.online_leads) AS inquiries, SUM(f.test_drives_booked) AS test_drives, SUM(f.test_drives_booked) / NULLIF(SUM(f.online_leads), 0) AS inquiry_to_test_drive_ratio FROM workspace.platform.gold_fact_sales AS f JOI",True,
+7,Are we selling more cars than last year?,,False,Only SELECT statements are allowed (CTEs are not supported).
+20,Give me the revenue of 2024 and the delivery policy,"SELECT SUM(f.revenue) AS revenue_2024
+FROM workspace.platform.gold_fact_sales AS f
+JOIN workspace.platform.gold_dim_date AS d
+  ON f.date_key = d.date_key
+WHERE d.year = 2024",True,
+21,"How many units sold in 2022, and what does the warranty cover?","SELECT SUM(f.units_sold) AS units_sold_2022
+FROM workspace.platform.gold_fact_sales AS f
+JOIN workspace.platform.gold_dim_date AS d
+  ON f.date_key = d.date_key
+WHERE d.year = 2022",True,
+23,What is the margin per car in 2023 and the financing rules?,,False,Only SELECT statements are allowed (CTEs are not supported).
+25,Quel était le total des ventes en 2022 ?,"SELECT SUM(f.revenue) AS total_ventes_2022
+FROM workspace.platform.gold_fact_sales AS f
+J",True,
+26,Combien de véhicules avons-nous livrés en 2023 ?,"SELECT SUM(f.units_sold) AS total_units_sold_2023
+FROM workspace.platform.gold_fact_sales AS f
+JOIN workspace.platform.gold_dim_date AS d ON f.date_key = d.date_key
+WHERE d.year = 2023",True,
+29,Quel est le taux de conversion des prospects en 2024 ?,,False,Only SELECT statements are allowed (CTEs are not supported).

@@ -35,3 +35,18 @@ The Free Edition covers pipelines, Delta and MLflow. Vector Search and Model Ser
 4. Docker for the local stack (FastAPI and Streamlit).
 
 Power BI dashboards on the Gold tables run in parallel and do not depend on the steps above.
+
+## Scope for the next 2 to 3 days (decided 2026-11-22)
+Minimum scope, to be finished first:
+- Agent: SQL tool in the graph with guard (step 1), run 7 with value check, definition of "test drive" in docs/07 (docs/11, next steps 1 to 3).
+- FastAPI endpoint (step 2).
+- Streamlit page (step 3) and Docker (step 4). Screenshots of the interface go to `docs/screenshots/` for the project documentation.
+- Project status: principle demo. The limits in docs/11 are stated in the README, not hidden.
+- README "Getting started", `docs/12_lessons_learned.md`, rebuilt ZIP.
+
+Not in this scope, kept as open items:
+- Forecast decisions and Gold data-quality checks (docs/10, docs/06).
+- Power BI dashboards (built by the author in Power BI Desktop).
+- Fairness analysis and remaining governance evidence (governance/04, 05).
+
+Commits and pushes only on explicit instruction.

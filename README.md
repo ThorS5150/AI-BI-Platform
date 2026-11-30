@@ -4,7 +4,8 @@ Platform for dealer and sales data: data pipeline (Databricks), BI dashboards, a
 
 ## Status
 Completed: Phase 0 and 1 (data pipeline with Great Expectations checks), Phase 2 (KPIs and demand forecast with LightGBM as champion model), Phase 3 (RAG with evaluation).
-Next: agent (Phase 4) and governance (Phase 5).
+Phase 4 (agent) is a principle demo. The agent routes questions to KPI, forecast and policy tools. SQL generation is a guarded fallback, not a production answer source. Its measured limits are in [docs/11](docs/11_agent_evaluation.md). Routing accuracy is 77 % on the cleanest test set, and 4 of 13 generated SQL answers were wrong on a manual value check.
+Next: Streamlit interface with screenshots, Docker, and open items in governance (Phase 5).
 
 ## Architecture
 See [docs/02_architektur.md](docs/02_architektur.md).
@@ -17,7 +18,7 @@ See [docs/02_architektur.md](docs/02_architektur.md).
 | 2 | [KPI definitions](docs/07_kpi_definitionen.md), [Forecast concept](docs/10_forecast_concept.md) |
 | 3 | [RAG concept](docs/08_rag_konzept.md), [RAG evaluation](docs/09_rag_evaluation.md) |
 | 4 | [Agent design](docs/13_agent_design.md), [Agent evaluation](docs/11_agent_evaluation.md) |
-| 5 | [AI policy](governance/01_ai_policy.md), [Risk assessment](governance/02_risikobewertung.md), [Model card](governance/03_modelldokumentation.md), [Fairness report](governance/04_fairness_bericht.md), [Monitoring plan](governance/05_monitoring_plan.md) |
+| 5 | [AI policy](governance/01_ai_policy.md), [Risk assessment](governance/02_risk_assessment.md), [Model card](governance/03_model_card.md), [Fairness report](governance/04_fairness_report.md), [Monitoring plan](governance/05_monitoring_plan.md) |
 | 6 | [Lessons learned](docs/12_lessons_learned.md) |
 
 ## What runs where

@@ -6,13 +6,13 @@ with fakes. In Databricks, pass spark_runner(spark).
 """
 import re
 from typing import Callable
-from modules.rag.answer import answer
+
 from .guard import check_read_only
 
 Runner = Callable[[str], list[dict]]
 
-FACT = "workspace.default.gold_fact_sales"
-DATE = "workspace.default.gold_dim_date"
+FACT = "workspace.platform.gold_fact_sales"
+DATE = "workspace.platform.gold_dim_date"
 FORECAST = "workspace.platform.gold_forecast_weekly"
 YEARS = range(2020, 2026)
 KEY_RE = re.compile(r"^[A-Za-z0-9_\-]{1,32}$")
@@ -31,7 +31,8 @@ def sql_tool(sql: str, run: Runner) -> list[dict]:
 
 
 def rag_tool(question: str, retriever, llm):
-    """Answer a policy question from the retrieved passages (modules/rag).""" 
+    """Answer a policy question from the retrieved passages (modules/rag)."""
+    from modules.rag.answer import answer
     return answer(question, retriever, llm)
 
 

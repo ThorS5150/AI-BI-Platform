@@ -10,14 +10,15 @@ from modules.agents.router import POLICY_WORDS
 SYSTEM_PROMPT = """You write one Spark SQL SELECT statement that answers a question about
 car sales data. Use only these tables and columns:
 
-- workspace.default.gold_fact_sales AS f: date_key, dealer_key, model_key, units_sold,
+- workspace.platform.gold_fact_sales AS f: date_key, dealer_key, model_key, units_sold,
   base_price, discount, final_price, revenue, inventory_available, online_leads,
   test_drives_booked, promotion_type. One row per dealer, model and day.
-- workspace.default.gold_dim_date AS d: date_key, date, year, month, week_of_year,
+- workspace.platform.gold_dim_date AS d: date_key, date, year, month, week_of_year,
   day_of_week, is_weekend. Join with f.date_key = d.date_key.
-- workspace.default.gold_dim_dealer: dealer_key, dealer_id, location_key.
-- workspace.platform.gold_dim_location: location_key, city, region.
-- workspace.default.gold_dim_model: model_key, model, brand, vehicle_category, fuel_type,
+- workspace.platform.gold_dim_dealer AS dl: dealer_key, dealer_id, location_key. Join: f.dealer_key = dl.dealer_key.
+- workspace.platform.gold_dim_location AS l: location_key, city, region. Join: dl.location_key = l.location_key.
+  To filter by city, use this path: fact -> dl -> l. Never join f.dealer_key to l.location_key.
+- workspace.platform.gold_dim_model: model_key, model, brand, vehicle_category, fuel_type,
   transmission. Model attributes (model, brand, vehicle_category, fuel_type, transmission)
   are in gold_dim_model, not in gold_fact_sales. Join: f.model_key = m.model_key.
 
@@ -63,3 +64,28 @@ def extract_sql(text: str) -> str:
 def generate_sql(question: str, llm) -> str:
     """Ask the model for SQL. Returns "" if the answer contains no SELECT."""
     return extract_sql(llm.chat(SYSTEM_PROMPT, question))
+
+
+def generate_checked_sql(question: str, llm, check, rejected) -> tuple[str, str]:
+    """Generate SQL and check it with `check`. If the check rejects it, retry once.
+
+    The retry names the rejection, e.g. CTEs not allowed. `rejected` is the exception class
+    that `check` raises for a statement it refuses (UnsafeSQL for the guard).
+    Returns (statement, error). error is "" when the statement passed the check.
+    """
+    statement, error = "", ""
+    prompt = question
+    for _ in range(2):
+        statement = generate_sql(prompt, llm)
+        if not statement:
+            return "", "No SELECT statement in the model answer."
+        try:
+            check(statement)
+            return statement, ""
+        except rejected as exc:
+            error = str(exc)
+            prompt = (
+                f"{question}\n\nThe previous statement was rejected: {error}. "
+                "Answer with one SELECT statement only, without WITH."
+            )
+    return statement, error
