@@ -16,23 +16,23 @@ def fake_run(sql):
 # --- SQL guard -------------------------------------------------------------
 
 def test_guard_allows_gold_select():
-    sql = "SELECT SUM(units_sold) FROM workspace.default.gold_fact_sales"
+    sql = "SELECT SUM(units_sold) FROM workspace.platform.gold_fact_sales"
     assert check_read_only(sql) == sql
 
 
 def test_guard_allows_trailing_semicolon():
-    sql = "SELECT SUM(units_sold) FROM workspace.default.gold_fact_sales;"
-    assert check_read_only(sql) == "SELECT SUM(units_sold) FROM workspace.default.gold_fact_sales"
+    sql = "SELECT SUM(units_sold) FROM workspace.platform.gold_fact_sales;"
+    assert check_read_only(sql) == "SELECT SUM(units_sold) FROM workspace.platform.gold_fact_sales"
 
 
 @pytest.mark.parametrize("bad", [
-    "DELETE FROM workspace.default.gold_fact_sales",
-    "SELECT 1; DROP TABLE workspace.default.gold_fact_sales",
-    "SELECT * FROM workspace.default.bronze_sales_raw",
+    "DELETE FROM workspace.platform.gold_fact_sales",
+    "SELECT 1; DROP TABLE workspace.platform.gold_fact_sales",
+    "SELECT * FROM workspace.platform.bronze_sales_raw",
     "SELECT * FROM gold_fact_sales",
     "WITH x AS (SELECT 1) SELECT * FROM x",
     "SELECT 1",
-    "SELECT * FROM workspace.default.gold_fact_sales f UPDATE x",
+    "SELECT * FROM workspace.platform.gold_fact_sales f UPDATE x",
 ])
 def test_guard_rejects(bad):
     with pytest.raises(UnsafeSQL):

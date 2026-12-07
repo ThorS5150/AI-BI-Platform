@@ -7,7 +7,7 @@ import os
 
 from huggingface_hub import InferenceClient
 
-DEFAULT_MODEL = os.getenv("HF_MODEL", "Qwen/Qwen2.5-7B-Instruct")
+DEFAULT_MO  DEL = os.getenv("HF_MODEL", "meta-llama/Llama-3.3-70B-Instruct")
 
 
 class HFClient:

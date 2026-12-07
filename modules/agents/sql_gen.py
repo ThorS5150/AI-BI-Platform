@@ -5,6 +5,7 @@ runs. A statement that fails the guard is never executed.
 """
 import re
 
+from modules.agents.guard import UnsafeSQL, check_read_only
 from modules.agents.router import POLICY_WORDS
 
 SYSTEM_PROMPT = """You write one Spark SQL SELECT statement that answers a question about
@@ -30,14 +31,26 @@ Rules:
 - Ratios are computed from sums, never as averages of row ratios. Use NULLIF(denominator, 0).
 - discount is an amount in CAD per unit: average discount = SUM(f.discount * f.units_sold) / SUM(f.units_sold).
 - revenue is in CAD. units_sold is a count of units.
+- Lead to test drive rate (conversion): SUM(f.test_drives_booked) / NULLIF(SUM(f.online_leads), 0). Never use units_sold for it.
+- Counting entities: the number of models is COUNT(DISTINCT m.model) over gold_dim_model (join f.model_key = m.model_key). The number of brands is COUNT(DISTINCT m.brand). The number of dealers is COUNT(DISTINCT dl.dealer_id). A list of models is SELECT m.model ... GROUP BY m.model, one row per model. City filters use the city join path above.
+- Team definitions (decided 2026-12-03):
+  - Revenue (Umsatz, also "sales" when it means money) = SUM(f.revenue).
+  - Deals closed (Abschlüsse) = SUM(f.units_sold).
+  - Sales in units (ventes, when they mean cars) = SUM(f.units_sold).
+  - Gross take per vehicle (Bruttoertrag pro Fahrzeug) is not defined. For it, output exactly: CANNOT_ANSWER
 - Always aggregate. Never return raw rows.
 - Year over year: compare with d.year - 1 in the same statement, returning one row with both totals and the difference. Never compare with the previous month.
-- If the question asks for a metric that cannot be computed from the columns above (for example margin, cost or profit), output exactly: CANNOT_ANSWER
+- If the question asks for a metric that cannot be computed from the columns above (for example margin, cost, profit or earnings), output exactly: CANNOT_ANSWER
 """
 
 FENCE = re.compile(r"```(?:sql)?\s*(.*?)```", re.IGNORECASE | re.DOTALL)
 SELECT_RE = re.compile(r"\bSELECT\b", re.IGNORECASE)
 CLAUSE_SPLIT = re.compile(r"\s*(?:,|;|\band\b|\bund\b|\bet\b)\s*", re.IGNORECASE)
+# Shapes the local model produced in the SQL error runs (docs/11, runs 7b and 7d).
+WINDOW_RE = re.compile(r"\bOVER\s*\(|\b(?:LAG|LEAD|ROW_NUMBER|RANK|DENSE_RANK)\s*\(", re.IGNORECASE)
+NESTED_AGG_RE = re.compile(
+    r"\b(?:SUM|COUNT|AVG|MIN|MAX)\s*\([^()]*\b(?:SUM|COUNT|AVG|MIN|MAX)\s*\(", re.IGNORECASE
+)
 
 
 def kpi_part(question: str) -> str:
@@ -64,6 +77,20 @@ def extract_sql(text: str) -> str:
 def generate_sql(question: str, llm) -> str:
     """Ask the model for SQL. Returns "" if the answer contains no SELECT."""
     return extract_sql(llm.chat(SYSTEM_PROMPT, question))
+
+
+def check_generated(statement: str) -> str:
+    """The guard, plus two shape rules. Raises UnsafeSQL, so the one retry names the reason.
+
+    Window functions and nested aggregates are rejected before Spark. Ratios use plain sums,
+    and a year over year comparison uses one row with d.year - 1 (see SYSTEM_PROMPT).
+    """
+    check_read_only(statement)
+    if WINDOW_RE.search(statement):
+        raise UnsafeSQL("window functions (OVER, LAG, LEAD, RANK) are not allowed")
+    if NESTED_AGG_RE.search(statement):
+        raise UnsafeSQL("aggregate functions must not be nested; use one level of SUM, COUNT, AVG, MIN or MAX")
+    return statement
 
 
 def generate_checked_sql(question: str, llm, check, rejected) -> tuple[str, str]:

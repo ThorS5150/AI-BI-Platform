@@ -14,8 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from modules.agents.guard import UnsafeSQL, check_read_only  # noqa: E402
-from modules.agents.sql_gen import generate_checked_sql, kpi_part  # noqa: E402
+from modules.agents.guard import UnsafeSQL  # noqa: E402
+from modules.agents.sql_gen import check_generated, generate_checked_sql, kpi_part  # noqa: E402
 from modules.llm.factory import get_llm  # noqa: E402
 
 
@@ -24,16 +24,17 @@ def main():
     out_path = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "data" / "eval" / "sql_candidates.csv"
 
     with testset.open(encoding="utf-8-sig", newline="") as f:
-        rows = [r for r in csv.DictReader(f) if "kpi" in r["expected"].split(";")]
+        # "kpi" = KPI questions of set 4; "sql" = entity questions (lists and counts of models, brands, dealers).
+        rows = [r for r in csv.DictReader(f) if {"kpi", "sql"} & set(r["expected"].split(";"))]
     if not rows:
-        raise SystemExit("No KPI questions in the testset.")
+        raise SystemExit("No KPI or SQL questions in the testset.")
 
     llm = get_llm()
     results = []
     for row in rows:
         # Same path as the agent: one retry if the guard rejects the statement.
         sql, guard_error = generate_checked_sql(
-            kpi_part(row["question"]), llm, check_read_only, UnsafeSQL
+            kpi_part(row["question"]), llm, check_generated, UnsafeSQL
         )
         guard_ok = not guard_error
         results.append({

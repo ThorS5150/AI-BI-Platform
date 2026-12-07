@@ -1,9 +1,10 @@
-"""Run city test questions through the SQL route and compare with the hand-checked values.
+"""Run city test questions through the agent's KPI path and compare with the hand-checked values.
 
-Uses the SQL fallback directly (tools["sql"]), not the router, so the catalog path in
-adapters.kpi() does not matter. The agent itself stays unchanged.
+Calls tools["kpi"] like the agent does: city questions with a known KPI use the fixed
+template (city_statement), other city questions use the LLM SQL route. Not the router.
 
-Needs .env (Databricks and LLM settings). Run from the repository root:
+Needs .env (Databricks settings; the LLM is only used for questions without a template).
+Run from the repository root:
 
     python scripts/eval_city.py                                   # unit test set
     python scripts/eval_city.py data/eval/city_ratio_testset.csv  # ratio test set
@@ -31,8 +32,12 @@ DEFAULT_TESTSET = ROOT / "data/eval/city_testset.csv"
 TOLERANCE = 1e-4  # relative to max(1, expected): exact for units, 4 decimals for ratios
 
 
-def first_number(rows):
-    """First numeric value of the first row, e.g. the aggregated units."""
+def result_number(rows):
+    """The result value of the first row.
+
+    Prefers the column named 'value'. Otherwise the last numeric column that is not a year:
+    generated SQL often selects helper sums first (total_leads) and the KPI last.
+    """
     if not rows:
         return None
     row = rows[0]
@@ -63,13 +68,13 @@ def main():
     tools = make_tools(databricks_runner(), retriever=None, llm=get_llm())
     out = []
     for case in cases:
-        expected = expected_of(case) # takes the expacted value from the csv testset
-        result = tools["sql"](case["question"]) # result from the llm created sql statement
+        expected = expected_of(case)
+        result = tools["kpi"](case["question"])
         if "error" in result:
             got, status = "", f"error:{result['error']}"
             sql = result.get("sql", "")
         else:
-            got = first_number(result["rows"])
+            got = result_number(result["rows"])
             sql = result["sql"]
             if got is None:
                 status = "no_number"

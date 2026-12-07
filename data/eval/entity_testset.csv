@@ -1,0 +1,4 @@
+id,language,question,expected
+1,en,"How many different models were sold in Montreal in 2023?",sql
+2,en,"Which models were sold in Montreal in 2023?",sql
+3,en,"Which brands were sold in Montreal in 2023?",sql

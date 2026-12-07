@@ -17,7 +17,7 @@ class OllamaClient:
         payload = {
             "model": self.model,
             "stream": False,
-            "options": {"temperature": 0, "num_predict": 300},
+            "options": {"temperature": 0, "num_predict": 600},
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},

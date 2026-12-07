@@ -10,8 +10,8 @@ v1 limits:
 import re
 import unicodedata
 
-from .guard import UnsafeSQL, check_read_only
-from .sql_gen import generate_checked_sql, kpi_part
+from .guard import UnsafeSQL
+from .sql_gen import check_generated, generate_checked_sql, kpi_part
 from .tools import forecast_tool, kpi_tool, rag_tool, sql_tool
 
 DEFAULT_YEAR = 2025
@@ -37,6 +37,45 @@ def city_in_question(question: str) -> str | None:
     plain = _plain(question)
     return next((city for city in CITIES if _plain(city) in plain), None)
 
+# Questions that ask for a list or a count of models, brands or dealers. They go to the SQL route
+# before any KPI pattern or city template, so "sold" in such a question does not pick units_sold.
+ENTITY_INTENT = re.compile(
+    r"\bwhich\b|\blist\b|\bdifferent\b|\bdistinct\b|\bmodels?\b|\bbrands?\b|\bdealers?\b"
+    r"|\bquels\b|\bquelles\b|\bmod[eè]les?\b|\bmarques?\b|\bconcessionnaires?\b",
+    re.IGNORECASE,
+)
+
+
+def entity_intent(question: str) -> bool:
+    """True if the question asks for a list or a count of models, brands or dealers."""
+    return bool(ENTITY_INTENT.search(question))
+
+
+# Fixed SQL for city questions. The model never writes these: the city comes from CITIES,
+# the year from the question, and the KPI expression is fixed here.
+CITY_KPI_SQL = {
+    "units_sold": "SUM(f.units_sold)",
+    "revenue": "SUM(f.revenue)",
+    "avg_revenue_per_unit": "SUM(f.revenue) / NULLIF(SUM(f.units_sold), 0)",
+    "avg_discount_per_unit": "SUM(f.discount * f.units_sold) / NULLIF(SUM(f.units_sold), 0)",
+    "lead_to_test_drive_rate": "SUM(f.test_drives_booked) / NULLIF(SUM(f.online_leads), 0)",
+}
+
+
+def city_statement(kpi: str, city: str, year: int) -> str:
+    """Build the SQL for a city KPI from the fixed template. The city must be in CITIES."""
+    if city not in CITIES:
+        raise ValueError(f"Unknown city: {city!r}")
+    return (
+        f"SELECT {CITY_KPI_SQL[kpi]} AS value "
+        "FROM workspace.platform.gold_fact_sales f "
+        "JOIN workspace.platform.gold_dim_date d ON f.date_key = d.date_key "
+        "JOIN workspace.platform.gold_dim_dealer dl ON f.dealer_key = dl.dealer_key "
+        "JOIN workspace.platform.gold_dim_location l ON dl.location_key = l.location_key "
+        f"WHERE d.year = {int(year)} AND l.city = '{city}'"
+    )
+
+
 # Most specific patterns first. The first match wins.
 KPI_PATTERNS = [
     (re.compile(r"growth|year[- ]over[- ]year|yoy", re.IGNORECASE), "revenue_growth_yoy"),
@@ -47,8 +86,8 @@ KPI_PATTERNS = [
     (re.compile(r"test.?drive|lead", re.IGNORECASE), "lead_to_test_drive_rate"),
     (re.compile(r"inventory|stock", re.IGNORECASE), "days_of_inventory"),
     (re.compile(r"zero.?sales|no sales", re.IGNORECASE), "zero_sales_share"),
-    (re.compile(r"\bunits?\b|sold|\bsell\w*|vendu\w*", re.IGNORECASE), "units_sold"),
-    (re.compile(r"revenue|sales|turnover|chiffre|ventes?", re.IGNORECASE), "revenue"),
+    (re.compile(r"\bunits?\b|sold|\bsell\w*|vendu\w*|ventes?", re.IGNORECASE), "units_sold"),
+    (re.compile(r"revenue|sales|turnover|chiffre", re.IGNORECASE), "revenue"),
 ]
 
 
@@ -68,7 +107,7 @@ def make_tools(run, retriever, llm) -> dict:
     def sql(question: str):
         """Generated SQL, checked by the guard before it runs. Returns rows or an error dict."""
         statement, rejection = generate_checked_sql(
-            kpi_part(question), llm, check_read_only, UnsafeSQL
+            kpi_part(question), llm, check_generated, UnsafeSQL
         )
         if not statement:
             return {"error": "no_sql", "message": "No statement generated (or the model refused)."}
@@ -82,10 +121,31 @@ def make_tools(run, retriever, llm) -> dict:
             return {"error": "spark", "message": str(error)[:300], "sql": statement}
         return {"rows": rows, "sql": statement}
 
-    def kpi(question: str):
-        if city_in_question(question):
-            # The catalog KPIs ignore the city, so the answer would be the company total.
+    def city_kpi(question: str, city: str):
+        """City questions: fixed SQL for the known KPIs, the LLM route for the rest."""
+        try:
+            name, year = kpi_from_question(question)
+        except ValueError:
             return sql(question)
+        if name not in CITY_KPI_SQL:
+            return sql(question)
+        statement = city_statement(name, city, year)
+        try:
+            rows = sql_tool(statement, run)
+        except UnsafeSQL as error:
+            return {"error": "guard", "message": str(error), "sql": statement}
+        except Exception as error:
+            return {"error": "spark", "message": str(error)[:300], "sql": statement}
+        return {"rows": rows, "sql": statement}
+
+    def kpi(question: str):
+        if entity_intent(question):
+            # Lists and counts of models, brands or dealers are not KPIs: the SQL route answers them.
+            return sql(question)
+        city = city_in_question(question)
+        if city:
+            # The catalog KPIs ignore the city, so the answer would be the company total.
+            return city_kpi(question, city)
         try:
             name, year = kpi_from_question(question)
         except ValueError:
@@ -103,4 +163,4 @@ def make_tools(run, retriever, llm) -> dict:
     def rag(question: str):
         return rag_tool(question, retriever, llm)
 
-    return {"kpi": kpi, "forecast": forecast, "rag": rag, "sql": sql}
+    return {"kpi": kpi, "forecast": forecast, "rag": rag, "sql": sql}   

@@ -36,13 +36,14 @@ Top 3 hits, only hits with a score of at least 0.55 (`MIN_SCORE`). The threshold
 
 ## Answer step
 - Local LLM via Ollama: `qwen2.5:7b-instruct`, temperature 0, at most 300 output tokens.
-- Adapter interface `chat(system, user)`. The provider is selected by `LLM_PROVIDER` in `.env` (`local` or `huggingface`).
+- Adapter interface `chat(system, user)`. The default provider is `LLM_PROVIDER` in `.env` (`local`, `huggingface` or `anthropic`).
+- The Streamlit page lets the user choose the provider per question. The API accepts `llm` in `POST /ask` and answers with the provider it used. Without `llm`, the `.env` default applies.
 - The answer uses only the retrieved passages. If no passage addresses the question, the model replies `NOT_FOUND`, and the system returns "nothing found" in both languages.
 - Prohibitions and exclusions count as answers ("No, ...").
 - The model names the sections it used in a "Sources used:" line. The code shows only those sections, checked against the retrieved set. Without a valid citation, the top-1 section is shown.
 
 ## Hugging Face Inference API (implemented, not in use)
-The adapter `modules/llm/hf_api.py` works up to authentication. The calls then returned `402 Payment Required`, because the account has no Inference Providers credits. The adapter stays in the code base. It can be used after buying credits or subscribing to PRO.
+The adapter `modules/llm/hf_api.py` works up to authentication. The calls then returned `402 Payment Required`, because the account has no Inference Providers credits. The adapter stays in the code base. It can be used after buying credits or subscribing to PRO. Until then, a question that selects "Hugging Face" in the page fails with that error.
 
 ## Known limits
 - The 7B model makes reasoning errors on conditions and limits (vehicle age, "not above 3 %"). See docs/09, errors 4 and 5.

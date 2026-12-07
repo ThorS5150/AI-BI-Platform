@@ -1,0 +1,12 @@
+# Runtime dependencies for the Docker image (API and Streamlit page).
+# Notebook and evaluation dependencies (pyspark, mlflow, great-expectations, ...) are not needed here.
+fastapi
+uvicorn
+langgraph
+python-dotenv
+databricks-sql-connector
+streamlit
+requests
+numpy
+faiss-cpu
+sentence-transformers

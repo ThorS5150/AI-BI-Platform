@@ -18,6 +18,12 @@ load_dotenv()
 API_URL = os.getenv("AGENT_API_URL", "http://127.0.0.1:8000")
 TIMEOUT_SECONDS = 120
 
+LLM_OPTIONS = {
+    "local": "Local (Ollama)",
+    "huggingface": "Hugging Face",
+    "anthropic": "Anthropic (Claude Haiku)",
+}
+
 
 def render(item: dict) -> None:
     """Show one tool result. Each key is shown only if the result has it."""
@@ -38,11 +44,37 @@ def render(item: dict) -> None:
         st.dataframe(item["rows"])
 
 
-st.set_page_config(page_title="AI BI Agent", page_icon="📊")
-st.title("AI BI Agent")
+def render_summary(summary) -> None:
+    """Short text from the LLM for numeric results. Numbers not in the results are flagged."""
+    if not summary:
+        return
+    if "error" in summary:
+        st.caption(f"Summary not available: {summary['error']}")
+        return
+    if not summary.get("language_ok", True):
+        st.caption("Summary dropped: the model answered in another script. The tables below are the answer.")
+        return
+    st.write(summary["text"])
+    if summary.get("unverified_numbers"):
+        st.warning(
+            "Not found in the results, check before you use them: "
+            + ", ".join(summary["unverified_numbers"])
+        )
+    st.caption("The tables below are the source. The text is a summary of them.")
+
+
+st.set_page_config(page_title="AI BI Agent ", page_icon="📊")
+st.title("AI BI Agent for Questions regarding car sales in Quebec")
 st.caption(
     "Demo with synthetic data. The measured limits of the agent are in docs/11. "
     "Check important numbers before you use them."
+)
+
+llm_choice = st.sidebar.selectbox(
+    "Model for this question",
+    options=list(LLM_OPTIONS),
+    format_func=LLM_OPTIONS.get,
+    index=0,
 )
 
 question = st.text_input(
@@ -54,7 +86,9 @@ question = st.text_input(
 if st.button("Ask", type="primary") and question.strip():
     try:
         response = requests.post(
-            f"{API_URL}/ask", json={"question": question.strip()}, timeout=TIMEOUT_SECONDS
+            f"{API_URL}/ask",
+            json={"question": question.strip(), "llm": llm_choice},
+            timeout=TIMEOUT_SECONDS,
         )
     except requests.RequestException:
         st.error(
@@ -71,6 +105,8 @@ if st.button("Ask", type="primary") and question.strip():
         st.stop()
 
     data = response.json()
+    st.caption(f"Answered with: {LLM_OPTIONS.get(data.get('llm'), data.get('llm'))}")
+    render_summary(data.get("summary"))
     st.caption("Tools used, in call order: " + (", ".join(data["tools"]) or "none"))
     for item in data["results"]:
         render(item)

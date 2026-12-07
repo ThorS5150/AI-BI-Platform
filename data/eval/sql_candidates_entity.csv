@@ -1,0 +1,31 @@
+id,question,sql,guard_ok,guard_error
+1,How many different models were sold in Montreal in 2023?,"SELECT 
+    COUNT(DISTINCT m.model) AS num_models_sold
+FROM 
+    workspace.platform.gold_fact_sales f
+JOIN 
+    workspace.platform.gold_dim_date d ON f.date_key = d.date_key
+JOIN 
+    workspace.platform.gold_dim_dealer dl ON f.dealer_key = dl.dealer_key
+JOIN 
+    workspace.platform.gold_dim_location l ON dl.location_key = l.location_key
+JOIN 
+    workspace.platform.gold_dim_model m ON f.model_key = m.model_key
+WHERE 
+    l.city = 'Montreal' AND d.year = 2023",True,
+2,Which models were sold in Montreal in 2023?,"SELECT m.model
+FROM workspace.platform.gold_fact_sales AS f
+JOIN workspace.platform.gold_dim_date AS d ON f.date_key = d.date_key
+JOIN workspace.platform.gold_dim_dealer AS dl ON f.dealer_key = dl.dealer_key
+JOIN workspace.platform.gold_dim_location AS l ON dl.location_key = l.location_key
+JOIN workspace.platform.gold_dim_model AS m ON f.model_key = m.model_key
+WHERE l.city = 'Montreal' AND d.year = 2023
+GROUP BY m.model",True,
+3,Which brands were sold in Montreal in 2023?,"SELECT m.brand
+FROM workspace.platform.gold_fact_sales AS f
+JOIN workspace.platform.gold_dim_date AS d ON f.date_key = d.date_key
+JOIN workspace.platform.gold_dim_dealer AS dl ON f.dealer_key = dl.dealer_key
+JOIN workspace.platform.gold_dim_location AS l ON dl.location_key = l.location_key
+JOIN workspace.platform.gold_dim_model AS m ON f.model_key = m.model_key
+WHERE l.city = 'Montreal' AND d.year = 2023
+GROUP BY m.brand",True,

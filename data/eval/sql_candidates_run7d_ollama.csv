@@ -1,0 +1,149 @@
+id,question,sql,guard_ok,guard_error
+1,What were our earnings in 2024?,,False,No SELECT statement in the model answer.
+2,How many deals closed in 2023?,"SELECT 
+    SUM(CASE WHEN d.year = 2023 THEN f.units_sold ELSE 0 END) AS deals_closed_2023,
+    SUM(CASE WHEN d.year = 2022 THEN f.units_sold ELSE 0 END) AS deals_closed_2022,
+    SUM(CASE WHEN d.year = 2023 THEN f.units_sold ELSE 0 END) - SUM(CASE WHEN d.year = 2022 THEN f.units_sold ELSE 0 END) AS difference
+FROM 
+    workspace.platform.gold_fact_sales f
+JOIN 
+    workspace.platform.gold_dim_date d ON f.date_key = d.date_key
+JOIN 
+    workspace.platform.gold_dim_dealer dl ON f.dealer_key = dl.dealer_key
+JOIN 
+    workspace.platform.gold_dim_location l ON dl.location_key = l.location_key",True,
+3,What is the gross take per vehicle sold in 2022?,,False,No SELECT statement in the model answer.
+4,Show the inventory levels in 2025,"SELECT 
+    d.year,
+    SUM(f.inventory_available) AS total_inventory
+FROM 
+    workspace.platform.gold_fact_sales f
+JOIN 
+    workspace.platform.gold_dim_date d ON f.date_key = d.date_key
+JOIN 
+    workspace.platform.gold_dim_dealer dl ON f.dealer_key = dl.dealer_key
+JOIN 
+    workspace.platform.gold_dim_location l ON dl.location_key = l.location_key
+WHERE 
+    d.year = 2025
+GROUP BY 
+    d.year",True,
+5,What share of days had no sales at all in 2021?,"SELECT 
+    1.0 * COUNT(CASE WHEN SUM(f.units_sold) = 0 THEN d.date_key ELSE NULL END) / COUNT(d.date_key) AS share_no_sales
+FROM 
+    workspace.platform.gold_fact_sales f
+JOIN 
+    workspace.platform.gold_dim_date d ON f.date_key = d.date_key
+WHERE 
+    d.year = 2021
+GROUP BY 
+    d.year",True,
+6,How many inquiries turned into test drives in 2024?,"SELECT 
+    SUM(CASE WHEN d.year = 2024 THEN f.online_leads ELSE 0 END) AS total_online_leads_2024,
+    SUM(CASE WHEN d.year = 2024 THEN f.test_drives_booked ELSE 0 END) AS total_test_drives_booked_2024,
+    SUM(CASE WHEN d.year = 2024 THEN f.test_drives_booked ELSE 0 END) / NULLIF(SUM(CASE WHEN d.year = 2024 THEN f.online_leads ELSE 0 END), 0) AS lead_to_test_drive_rate_2024
+FROM 
+    workspace.platform.gold_fact_sales f
+JOIN 
+    workspace.platform.gold_dim_date d ON f.date_key = d.date_key
+JOIN 
+    workspace.platform.gold_dim_dealer dl ON f.dealer_key = dl.dealer_key
+JOIN 
+    workspace.platform.gold_dim_location l ON dl.location_key = l.location_key
+WHERE 
+    d.year = 2024",True,
+7,Are we selling more cars than last year?,"SELECT
+    SUM(CASE WHEN d.year = 2021 THEN f.units_sold ELSE 0 END) AS units_sold_2021,
+    SUM(CASE WHEN d.year = 2020 THEN f.units_sold ELSE 0 END) AS units_sold_2020,
+    SUM(CASE WHEN d.year = 2021 THEN f.units_sold ELSE 0 END) - SUM(CASE WHEN d.year = 2020 THEN f.units_sold ELSE 0 END) AS difference
+FROM
+    workspace.platform.gold_fact_sales f
+JOIN
+    workspace.platform.gold_dim_date d ON f.date_key = d.date_key
+JOIN
+    workspace.platform.gold_dim_dealer dl ON f.dealer_key = dl.dealer_key
+JOIN
+    workspace.platform.gold_dim_location l ON dl.location_key = l.location_key
+WHERE
+    d.year IN (2020, 2021)",True,
+20,Give me the revenue of 2024 and the delivery policy,"SELECT 
+    SUM(f.revenue) AS revenue_2024,
+    SUM(f.revenue) AS revenue_diff
+FROM 
+    workspace.platform.gold_fact_sales f
+JOIN 
+    workspace.platform.gold_dim_date d ON f.date_key = d.date_key
+JOIN 
+    workspace.platform.gold_dim_dealer dl ON f.dealer_key = dl.dealer_key
+JOIN 
+    workspace.platform.gold_dim_location l ON dl.location_key = l.location_key
+WHERE 
+    d.year = 2024",True,
+21,"How many units sold in 2022, and what does the warranty cover?","SELECT 
+    SUM(f.units_sold) AS units_sold_2022,
+    SUM(CASE WHEN d.year = 2022 THEN f.units_sold ELSE 0 END) AS units_sold_2021,
+    SUM(CASE WHEN d.year = 2022 THEN f.units_sold ELSE 0 END) - SUM(CASE WHEN d.year = 2021 THEN f.units_sold ELSE 0 END) AS difference
+FROM 
+    workspace.platform.gold_fact_sales f
+JOIN 
+    workspace.platform.gold_dim_date d ON f.date_key = d.date_key
+WHERE 
+    d.year IN (2022, 2021)",True,
+23,What is the margin per car in 2023 and the financing rules?,,False,No SELECT statement in the model answer.
+25,Quel était le total des ventes en 2022 ?,"SELECT 
+    SUM(f.units_sold) AS sales_2022,
+    SUM(f.units_sold) AS sales_2021,
+    SUM(f.units_sold) - SUM(f.units_sold) AS difference
+FROM 
+    workspace.platform.gold_fact_sales f
+JOIN 
+    workspace.platform.gold_dim_date d ON f.date_key = d.date_key
+JOIN 
+    workspace.platform.gold_dim_dealer dl ON f.dealer_key = dl.dealer_key
+JOIN 
+    workspace.platform.gold_dim_location l ON dl.location_key = l.location_key
+WHERE 
+    d.year = 2022
+UNION ALL
+SELECT 
+    SUM(f.units_sold) AS sales_2022,
+    SUM(f.units_sold) AS sales_2021,
+    SUM(f.units_sold) - SUM(f.units_sold) AS difference
+FROM 
+    workspace.platform.gold_fact_sales f
+JOIN 
+    workspace.platform.gold_dim_date d ON f.date_key = d.date_key
+JOIN 
+    workspace.platform.gold_dim_dealer dl ON f.dealer_key = dl.dealer_key
+JOIN 
+    workspace.platform.gold_dim_location l ON dl.location_key = l.location_key
+WHERE 
+    d.year = 2021",True,
+26,Combien de véhicules avons-nous livrés en 2023 ?,"SELECT 
+    SUM(f.units_sold) AS units_sold_2023,
+    SUM(CASE WHEN d.year = 2022 THEN f.units_sold ELSE 0 END) AS units_sold_2022,
+    SUM(f.units_sold) - SUM(CASE WHEN d.year = 2022 THEN f.units_sold ELSE 0 END) AS difference
+FROM 
+    workspace.platform.gold_fact_sales f
+JOIN 
+    workspace.platform.gold_dim_date d ON f.date_key = d.date_key
+JOIN 
+    workspace.platform.gold_dim_dealer dl ON f.dealer_key = dl.dealer_key
+JOIN 
+    workspace.platform.gold_dim_location l ON dl.location_key = l.location_key
+WHERE 
+    d.year = 2023",True,
+29,Quel est le taux de conversion des prospects en 2024 ?,"SELECT 
+    SUM(f.test_drives_booked) AS test_drives_booked_2024,
+    NULLIF(SUM(f.online_leads), 0) AS online_leads_2024,
+    SUM(f.test_drives_booked) / NULLIF(SUM(f.online_leads), 0) AS conversion_rate_2024
+FROM 
+    workspace.platform.gold_fact_sales f
+JOIN 
+    workspace.platform.gold_dim_date d ON f.date_key = d.date_key
+JOIN 
+    workspace.platform.gold_dim_dealer dl ON f.dealer_key = dl.dealer_key
+JOIN 
+    workspace.platform.gold_dim_location l ON dl.location_key = l.location_key
+WHERE 
+    d.year = 2024",True,

@@ -1,0 +1,12 @@
+# Keep secrets and local data out of the image. Secrets are passed at run time via env_file.
+.env
+.git
+.venv
+__pycache__/
+mlruns/
+data/
+notebooks/
+tests/
+governance/
+docs/
+scripts/

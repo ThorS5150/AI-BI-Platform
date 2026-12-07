@@ -13,7 +13,7 @@ Forecast weekly units sold per dealer and vehicle model for the next 12 weeks. T
 - Out of scope for now: price forecasting, real-time scoring.
 
 ## Data
-Source: `workspace.default.gold_fact_sales`, joined to `gold_dim_date`.
+Source: `workspace.platform.gold_fact_sales`, joined to `gold_dim_date`.
 
 Weekly table `gold_weekly_sales`:
 - dealer_key, model_key, week_start (Monday), units_sold, revenue, avg_discount_per_unit, inventory_available (weekly average)
