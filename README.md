@@ -5,7 +5,7 @@ A chat agent that answers questions about car sales data. It runs on a Databrick
 (Llama 3.3 70B) or Anthropic (Claude Haiku).
 
 <p align="center">
-  <img src="pictures/ai-bi-demo.gif" alt="Chatbot demo: KPI, RAG, forecast and Power BI views" width="900">
+  <img src="pictures/ai-bi-demo.gif" alt="Chatbot demo: KPI, RAG, forecast and Power BI views" width="1200" height="600">
 </p>
 
 ## What's in it
