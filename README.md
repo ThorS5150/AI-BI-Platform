@@ -4,7 +4,9 @@ A chat agent that answers questions about car sales data. It runs on a Databrick
 (synthetic data) and lets you choose the LLM: a local model (Ollama), Hugging Face
 (Llama 3.3 70B) or Anthropic (Claude Haiku).
 
-![Chatbot answer with the generated SQL](pictures/ai-bi-demo.gif)
+<p align="center">
+  <img src="pictures/ai-bi-demo.gif" alt="Chatbot demo: KPI, RAG, forecast and Power BI views" width="900">
+</p>
 
 ## What's in it
 
