@@ -14,7 +14,7 @@ from .guard import UnsafeSQL
 from .sql_gen import check_generated, generate_checked_sql, kpi_part
 from .tools import forecast_tool, kpi_tool, rag_tool, sql_tool
 
-DEFAULT_YEAR = 2025
+DEFAULT_YEAR = 2024
 
 YEAR_RE = re.compile(r"\b(20[2][0-5])\b")
 
@@ -45,11 +45,26 @@ ENTITY_INTENT = re.compile(
     re.IGNORECASE,
 )
 
-
 def entity_intent(question: str) -> bool:
     """True if the question asks for a list or a count of models, brands or dealers."""
     return bool(ENTITY_INTENT.search(question))
 
+# Questions that filter by a month, quarter, weekday, model or brand. The city templates and the
+# catalog KPIs cannot apply these filters, so the SQL route answers them.
+FILTER_INTENT = re.compile(
+    r"\b(january|february|march|april|may|june|july|august|september|october|november|december"
+    r"|janvier|f[eé]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[eé]cembre"
+    r"|q[1-4]|quarter|trimestre|week|semaine"
+    r"|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+    r"|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche"
+    r"|[a-z]-class|model [3sxy]|f-150|911 Carrera"
+    r"|mercedes|tesla|ford|bmw|toyota|honda|hyundai|kia|volkswagen)\b",
+    re.IGNORECASE,
+)
+
+def filter_intent(question: str) -> bool:
+    """True if the question filters by a month, quarter, weekday, model or brand."""
+    return bool(FILTER_INTENT.search(question))
 
 # Fixed SQL for city questions. The model never writes these: the city comes from CITIES,
 # the year from the question, and the KPI expression is fixed here.
@@ -139,7 +154,7 @@ def make_tools(run, retriever, llm) -> dict:
         return {"rows": rows, "sql": statement}
 
     def kpi(question: str):
-        if entity_intent(question):
+        if entity_intent(question) or filter_intent(question):
             # Lists and counts of models, brands or dealers are not KPIs: the SQL route answers them.
             return sql(question)
         city = city_in_question(question)
@@ -149,7 +164,7 @@ def make_tools(run, retriever, llm) -> dict:
         try:
             name, year = kpi_from_question(question)
         except ValueError:
-            return sql(question)
+            return sql(question)  
         try:
             return kpi_tool(name, year, run)
         except UnsafeSQL as error:
@@ -158,6 +173,9 @@ def make_tools(run, retriever, llm) -> dict:
             return {"error": "spark", "message": str(error)[:300]}
 
     def forecast(question: str):
+        if filter_intent(question):
+            # A model, month or week filter needs the SQL route. The forecast table has model_key.
+            return sql(question) 
         return forecast_tool(run)
 
     def rag(question: str):

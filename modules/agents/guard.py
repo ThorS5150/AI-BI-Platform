@@ -38,11 +38,11 @@ def check_read_only(sql: str) -> str:
     text = sql.strip()
     if text.endswith(";"):
         text = text[:-1].rstrip()
-    if ";" in text:
+    if ";" in text: #if ; is found in the question
         raise UnsafeSQL("Only one statement is allowed.")
     if not re.match(r"^SELECT\b", text, re.IGNORECASE):
         raise UnsafeSQL("Only SELECT statements are allowed (CTEs are not supported).")
-    if FORBIDDEN.search(text):
+    if FORBIDDEN.search(text): #if one of the forbidden words (declared above) are found in the question
         raise UnsafeSQL("Write or DDL keyword found.")
     tables = [t.strip("`") for t in TABLE_REF.findall(text)]
     if not tables:

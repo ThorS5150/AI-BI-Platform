@@ -22,6 +22,9 @@ car sales data. Use only these tables and columns:
 - workspace.platform.gold_dim_model: model_key, model, brand, vehicle_category, fuel_type,
   transmission. Model attributes (model, brand, vehicle_category, fuel_type, transmission)
   are in gold_dim_model, not in gold_fact_sales. Join: f.model_key = m.model_key.
+- workspace.platform.gold_forecast_weekly AS fc: dealer_key, model_key, week_start (a Monday, date),
+  forecast_units (expected units, decimal), forecast_units_rounded (whole units). Forecast for
+  the next 12 weeks, one row per dealer, model and week. Join: fc.model_key = m.model_key.
 
 Rules:
 - Output only the SQL statement. No explanation, no markdown.
@@ -41,6 +44,10 @@ Rules:
 - Always aggregate. Never return raw rows.
 - Year over year: compare with d.year - 1 in the same statement, returning one row with both totals and the difference. Never compare with the previous month.
 - If the question asks for a metric that cannot be computed from the columns above (for example margin, cost, profit or earnings), output exactly: CANNOT_ANSWER
+- Forecast questions (predicted, forecast, expected) use gold_forecast_weekly AS fc, not gold_fact_sales.
+  Filter the week with fc.week_start. Never filter forecast weeks with d.year.
+  Sum fc.forecast_units_rounded for totals. Week N of a month is the Nth Monday of that month,
+  so the second week of February 2026 is fc.week_start = '2026-02-09'.
 """
 
 FENCE = re.compile(r"```(?:sql)?\s*(.*?)```", re.IGNORECASE | re.DOTALL)

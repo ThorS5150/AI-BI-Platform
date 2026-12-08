@@ -20,8 +20,8 @@ TIMEOUT_SECONDS = 120
 
 LLM_OPTIONS = {
     "local": "Local (Ollama)",
-    "huggingface": "Hugging Face",
-    "anthropic": "Anthropic (Claude Haiku)",
+    "huggingface": "Hugging Face (Meta - Llama)",
+    "anthropic": "Anthropic (Claude - Haiku)",
 }
 
 
@@ -64,12 +64,27 @@ def render_summary(summary) -> None:
 
 
 st.set_page_config(page_title="AI BI Agent ", page_icon="📊")
-st.title("AI BI Agent for Questions regarding car sales in Quebec")
-st.caption(
-    "Demo with synthetic data. The measured limits of the agent are in docs/11. "
-    "Check important numbers before you use them."
+st.markdown(
+    """
+    <style>
+    .stApp {
+        background: linear-gradient(to right, #ffffff, #f5ecc4);
+    }
+    [data-testid="stSidebar"] {
+        background: linear-gradient(to right, #61acf2, #f3f2f5);
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
-
+st.title("AI-BI Agent for Questions regarding car sales in Quebec")
+st.caption( 
+    "Hello I am your <b style='color:blue'>DDI_Chatbot</b> and I am here to help you find quick answers to your questions." 
+    "I can help you finding the right indormation regarding policies, get Informations out of our database and give you forecasts our ML Model predicted for you "
+    "</br><span style='font-size: 0.8em;'> *Demo with synthetic data. The measured limits of the agent are in docs/11.</span> ",
+    unsafe_allow_html=True
+)
+st.sidebar.image("pictures/DDI.png", caption="DeliverDataInsights", width="content")
 llm_choice = st.sidebar.selectbox(
     "Model for this question",
     options=list(LLM_OPTIONS),

@@ -1,30 +1,51 @@
 # AI Business Intelligence Platform
 
-Platform for dealer and sales data: data pipeline (Databricks), BI dashboards, a RAG module for document questions, and a LangGraph agent that orchestrates SQL, RAG and forecasts. Governance according to ISO/IEC 42001.
+A chat agent that answers questions about car sales data. It runs on a Databricks Gold layer
+(synthetic data) and lets you choose the LLM: a local model (Ollama), Hugging Face
+(Llama 3.3 70B) or Anthropic (Claude Haiku).
 
-## Status
-Completed: Phase 0 and 1 (data pipeline with Great Expectations checks), Phase 2 (KPIs and demand forecast with LightGBM as champion model), Phase 3 (RAG with evaluation).
-Phase 4 (agent) is a principle demo. The agent routes questions to KPI, forecast and policy tools. SQL generation is a guarded fallback, not a production answer source. Its measured limits are in [docs/11](docs/11_agent_evaluation.md). Routing accuracy is 77 % on the cleanest test set, and 4 of 13 generated SQL answers were wrong on a manual value check.
-Next: Streamlit interface with screenshots, Docker, and open items in governance (Phase 5).
+![Chatbot answer with the generated SQL](docs/screenshots/chatbot-s-class.png)
 
-## Architecture
-See [docs/02_architektur.md](docs/02_architektur.md).
+## What's in it
 
-## Documents
-| Phase | Document |
-|---|---|
-| 0 | [Project description](docs/01_projektbeschreibung.md), [Architecture](docs/02_architektur.md), [Scope](docs/03_scope_und_grenzen.md) |
-| 1 | [Data source](docs/04_datenquelle.md), [Data model](docs/05_datenmodell.md), [Data quality](docs/06_datenqualitaet.md) |
-| 2 | [KPI definitions](docs/07_kpi_definitionen.md), [Forecast concept](docs/10_forecast_concept.md) |
-| 3 | [RAG concept](docs/08_rag_konzept.md), [RAG evaluation](docs/09_rag_evaluation.md) |
-| 4 | [Agent design](docs/13_agent_design.md), [Agent evaluation](docs/11_agent_evaluation.md) |
-| 5 | [AI policy](governance/01_ai_policy.md), [Risk assessment](governance/02_risk_assessment.md), [Model card](governance/03_model_card.md), [Fairness report](governance/04_fairness_report.md), [Monitoring plan](governance/05_monitoring_plan.md) |
-| 6 | [Lessons learned](docs/12_lessons_learned.md) |
+- **LangGraph agent:** a StateGraph with a router node, a tool node and a limit of 4 tool calls per question.
+- **Four tools:** KPI (fixed SQL), forecast (batch table), RAG (policy documents) and SQL (LLM-written, guarded).
+- **Routing:** a keyword router, frozen and tested on its own test set, plus entity, filter and city detection in the adapter.
+- **Three LLM providers** behind one interface, selectable in the Streamlit app.
+- **Guarded SQL route:** read-only allowlist of 7 Gold tables, shape rules, one retry with the rejection reason.
+- **Evaluation:** SQL runs on a 10-question set, city KPIs on a 204-case set, both checked against Databricks reference values.
+- **Tests:** 115 pytest tests covering the guard, routing, adapters, summary and providers.
+- **Docker setup:** API and web as separate containers, models cached in a volume.
 
-## What runs where
-- **Databricks Free Edition:** ingestion, PySpark transformations, Delta tables (Bronze/Silver/Gold), MLflow tracking
-- **Local:** RAG with FAISS, LangGraph agent, FastAPI, Streamlit frontend, Docker
-- **Power BI:** dashboards on the Gold tables
+## What it does
 
-## Getting started
-To be added.
+- **KPI questions** (units, revenue, discount, conversion) use fixed, tested SQL.
+- **City questions** use a fixed template per KPI. The city comes from a list of 17 cities.
+- **Filter questions** (month, quarter, weekday, model, brand) go to the guarded SQL route.
+  The model writes the SQL, a read-only guard checks it, and it runs on Databricks.
+- **Forecast questions** use the weekly batch forecast (186 series x 12 weeks, per dealer and model).
+  Model and week filters go to the SQL route.
+- **Policy questions** use a RAG index over the policy documents.
+
+## How an answer is checked
+
+1. The guard allows only one SELECT on an allowlist of Gold tables. No writes, no CTEs.
+2. Window functions and nested aggregates are rejected before they run. The model gets one retry with the reason.
+3. Numbers in the summary are compared with the query result. Numbers that do not appear in the result are flagged.
+4. Key results were checked by hand in Databricks (see the evaluation log in `docs/11_agent_evaluation.md`).
+
+## Known limits
+
+- Local model (Ollama): some answers still have wrong values. Shape rules do not catch them.
+- Forecast: the batch forecast has no live run. Weeks are mapped by calendar rule
+  (the Nth Monday of the month), which is a decision, not a fact from the data.
+- The forecast table is per dealer. City totals sum all dealers in the city.
+- No production monitoring, access roles or cost figures. This is a portfolio project.
+- Synthetic data only.
+
+## Run it
+
+Requirements: Python 3.11+, Docker Desktop (optional), an Anthropic and/or Hugging Face key, a Databricks token.
+
+1. Copy `.env.example` to `.env` and fill in the keys. `.env` is in `.gitignore` and never committed.
+2. Local API:

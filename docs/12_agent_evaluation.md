@@ -6,6 +6,8 @@
 - `data/eval/agent_testset_holdout.csv` (set 3): 30 questions (24 English, 6 French). Written before run 3. Its baseline misses were seen before the keyword change, so it is not a clean test.
 - `data/eval/agent_testset_set4.csv` (set 4): 30 questions (24 English, 6 French). Written after the router v2 change, without changing the router afterwards. This is the cleanest set so far, but the same author wrote it and knows the keyword lists. It contains 13 KPI questions, of which 10 are pure KPI questions and 3 are mixed (KPI and policy).
 - `data/eval/entity_testset.csv` (entity set): 3 questions on lists and counts of models and brands (Montreal 2023). Written 2026-12-04 after the entity routing change. Expected tool: `sql`. Not used for the routing accuracy.
+- `data/eval/city_testset_large.csv` (city set, large): 102 questions, 17 cities × 2023, 2024, 2025, for units sold and for average revenue per car. Expected values from `data/eval/city_reference_query.sql`. Written 2026-12-07.
+- `data/eval/city_testset_large.csv` (city set, large): 204 questions, 17 cities × 2023, 2024, 2025, for units sold, average revenue per car, average discount per unit and lead to test drive rate. Expected values from `data/eval/city_reference_query.sql`. Written 2026-12-07.
 
 Each row has the question and the expected tool set. Several tools are separated by `;`.
 
@@ -21,6 +23,7 @@ From docs/01: the agent selects the correct tool in at least 80 % of test questi
 ## Scripts and notebook
 - `scripts/eval_agent.py [testset.csv] [results.csv]`: routing evaluation. Needs no Databricks, no model and no langgraph.
 - `scripts/gen_sql_candidates.py [testset.csv] [candidates.csv]`: generates SQL for the KPI and entity questions with the LLM set by `LLM_PROVIDER` in `.env` (or in the shell). Writes `data/eval/sql_candidates.csv` by default, which is overwritten on every run.
+- `scripts/eval_city.py [testset.csv]`: runs the city questions through the KPI tool (fixed templates, no LLM) and compares with `expected_value`.
 - `notebooks/04_sql_eval.md`: executes the candidates in Databricks and counts guard and Spark errors.
 
 ## Router versions
@@ -56,8 +59,6 @@ Decision (2026-11-21): the keyword router stays as it is (v2). No further keywor
 Run 7b: ID 23 is a refusal for both models, so it is not counted as an error. The notebook shows it as `guard_error` ("No SELECT statement"), and it is reclassified by hand.
 
 Run 7c and 7d: IDs 1, 3 and 23 are refusals. The notebook shows them as `PARSE_EMPTY_STATEMENT`, which is also a refusal and is reclassified by hand.
-
-Run 8: the same refusals (IDs 1, 3, 23) show as `PARSE_EMPTY_STATEMENT` in the notebook cell that was still in use. The current cell in `notebooks/04_sql_eval.md` counts them as `refusal`.
 
 Breakdown of run 5:
 - Pure KPI questions (10): all 10 ran in Spark. Spark accepted them, values not checked.
@@ -204,7 +205,8 @@ Values as seen in Databricks (2026-12-03):
 | 3 | Which brands were sold in Montreal in 2023? | `GROUP BY m.brand` | 3 rows: Ford, Mercedes-Benz, Tesla | Brand split matches the model names: 5 Mercedes-Benz, 1 Ford, 2 Tesla |
 
 - Live test in the chatbot (2026-12-05, Anthropic): brands Ford, Mercedes-Benz, Tesla, correct. Model list: 8 models, the same as in Databricks. The summary said it could not confirm Montreal and 2023, because it only received the rows, not the filters. This was a gap in the summary input, not a wrong value.
-- Fix (2026-12-05): the summary gets the WHERE conditions of each statement as `filters` (`modules/agents/summary.py`). The SQL itself is still not passed on, and the number check is unchanged. Unit tests: 12 passed. Re-test (2026-12-05, Anthropic): the summary now names Montreal and 2023 and lists the 8 models correctly.
+- Fix (2026-12-05): the summary gets the WHERE conditions of each statement as `filters` (`modules/agents/summary.py`). The SQL itself is still not passed on, and the number check is unchanged. Unit tests: 12 passed.
+- Re-test (2026-12-05, Anthropic, chatbot): the summary now names Montreal and 2023 and lists the 8 models correctly.
 - Limit: one run, 3 questions. The brand split is checked by the model names only, not against `gold_dim_model`. The values were not compared with a second query.
 - Limit: the test calls the SQL generator directly, not the router. The routing to the SQL route (`entity_intent()`) is covered by unit tests only, not by a live agent run.
 
@@ -217,14 +219,22 @@ Values as seen in Databricks (2026-12-03):
 - 2026-11-26: city questions go to the SQL route. Reason: the corrected prompt passed the 5-question unit test (`scripts/eval_city.py`) in two runs, all 5 `match`. Ratio test (`data/eval/city_ratio_testset.csv`: revenue per car, discount per unit, lead to test drive rate): all 5 `match` in one run. The first run showed 3 mismatches, caused by the result extraction in the script (it read the first numeric column, not the KPI). Fixed in the script, prompt unchanged. Limits: one model, 10 questions, one person, one run for the ratio set.
 - 2026-12-01: city KPIs with a known template (units, revenue, revenue per unit, discount per unit, lead to test drive rate) use fixed SQL (`CITY_KPI_SQL` and `city_statement()` in `modules/agents/adapters.py`), not LLM SQL. Ratio test: 5 of 5 `match`. The LLM version had failed on Montreal (final_price instead of revenue) and Gatineau (AVG instead of weighted sum) in the run before. Limits: the same 5 questions, one run, one person.
 
+## City test set, large (2026-12-07): four KPIs
+- Test set: `data/eval/city_testset_large.csv`, 204 questions. Four KPIs for all 17 cities in 2023, 2024 and 2025: units sold (`units_sold`), average revenue per car (`avg_revenue_per_unit`), average discount per unit (`avg_discount_per_unit`) and lead to test drive rate (`lead_to_test_drive_rate`).
+- Reference: `data/eval/city_reference_query.sql`, one GROUP BY on city and year in Databricks. It does not use the templates in `modules/agents/adapters.py`, but it uses the same Gold tables.
+- Run: `python scripts/eval_city.py data/eval/city_testset_large.csv`, which writes `data/eval/city_results_large.csv`. Fixed templates, no LLM.
+- Check of the reference: the sum over all cities equals the company total for units in each year (2023: 162,430; 2024: 213,992; 2025: 157,149). The reference for units and revenue per car was the same in two runs.
+- Result: 204 of 204 match the reference (51 per KPI). 0 mismatches.
+- Limits: one run, one person. Template and reference use the same tables, so an error in the Gold tables would be in both. The conversion rate has no total check yet, only the per-city values.
+
 ## Next steps
-0. City path: done with fixed templates (2026-12-01). Ratio test set: 5 of 5 `match`. Still open: a larger city set with more cities and years, to test the templates beyond these cases.
+0. City path: done with fixed templates (2026-12-01). Large set: 204 of 204 match (2026-12-07) for all four city KPIs. Open: a second city set with other years, to test the templates beyond 2023 to 2025.
 1. Prompt rules added after the value check (2026-11-21): always aggregate, year over year via `d.year - 1` in one row, and `CANNOT_ANSWER` for undefined metrics. Unit tests: 36 passed, 1 skipped.
 2. Definitions: "deals closed" and "ventes" = units (done, verified with Claude in run 7b). "Earnings" removed (no other income in the data). "Gross take" refused as undefined. Done and verified in run 7c (refusals for IDs 1, 3).
 3. Ollama runs: run 7d and run 8 done with the same prompt family. Run 8 had 0 Spark errors and 2 wrong values. A third Ollama run is open, to measure the variance between runs before drawing conclusions.
-4. Ollama wrong values: open. Shape rules against window functions and nested aggregates are in place (2026-12-05), but they did not change the wrong values in run 8. Next option: fixed templates for year over year (ID 7 type) and for share of days (ID 5 type), as in the city path.
-5. Notebook `04_sql_eval.md`: the current Cell 1 counts empty statements as refusals. Open: the Databricks cell in use still shows them as `PARSE_EMPTY_STATEMENT` errors. Replace it with the current version.
+4. Ollama wrong values: open. Shape rules are in place (2026-12-05), but they did not change the wrong values in run 8. Next option: fixed templates for year over year (ID 7 type) and for share of days (ID 5 type), as in the city path.
+5. Notebook `04_sql_eval.md`: empty statements count as refusals. Done in the notebook file; the Databricks cell was replaced for run 8.
 6. Test drive definition: written in docs/07 (`test_drives_booked`, 378,980 for 2024). Done.
 7. Model card: add both models, the settings and the retry. Open.
 8. Routing stays at 77 % on set 4. No keyword changes until a new test set exists.
-9. Entity questions: 3 of 3 plausible in Databricks (2026-12-05). Live test in the chatbot (Anthropic) passed for brands, the model list and the summary with filters (2026-12-05). Open: the same test with the local model, and a larger entity set with dealers and other cities.
+9. Entity questions: 3 of 3 plausible in Databricks (2026-12-05). Chatbot test with Anthropic passed for brands, the model list and the summary with filters (re-test 2026-12-05). Open: the same test with the local model, and a larger entity set with dealers and other cities.

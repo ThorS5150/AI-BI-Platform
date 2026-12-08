@@ -10,6 +10,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
+      - ./api:/app/api
       - ./data/index:/app/data/index:ro  # FAISS index built locally (docs/08)
       - hf-cache:/root/.cache/huggingface  # embedding model, downloaded once
     extra_hosts:
@@ -22,6 +23,9 @@ services:
       AGENT_API_URL: http://api:8000
     ports:
       - "8501:8501"
+    volumes:
+      - ./frontend:/app/frontend
+      - ./pictures:/app/pictures:ro      
     depends_on:
       - api
 

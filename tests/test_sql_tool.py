@@ -291,3 +291,49 @@ def test_ratio_with_plain_sums_passes_shape_check():
 
     ratio = "SELECT SUM(f.revenue) / NULLIF(SUM(f.units_sold), 0) AS v FROM workspace.platform.gold_fact_sales f"
     assert check_generated(ratio) == ratio
+
+
+def test_model_and_month_filter_with_city_goes_to_sql_not_template():
+    t, run = tools(VALID_SQL)
+    t["kpi"]("How many S-Class are sold in May 2023 in Montreal?")
+    assert run.statements == [VALID_SQL]
+
+
+def test_month_filter_without_city_goes_to_sql():
+    t, run = tools(VALID_SQL)
+    t["kpi"]("How many units were sold in May 2023?")
+    assert run.statements == [VALID_SQL]
+
+
+def test_model_filter_goes_to_sql():
+    t, run = tools(VALID_SQL)
+    t["kpi"]("What was the revenue of Model 3 in 2023?")
+    assert run.statements == [VALID_SQL]
+
+
+def test_city_without_filter_still_uses_template():
+    run = FakeRun()
+    t = make_tools(run, retriever=None, llm=ExplodingLLM())
+    t["kpi"]("How many units were sold in Montreal in 2023?")
+    assert "l.city = 'Montreal'" in run.statements[0]
+
+def test_forecast_with_model_goes_to_sql():
+    t, run = tools(VALID_SQL)
+    t["forecast"]("How many S-Class are predicted for the second week in February 2026?")
+    assert run.statements == [VALID_SQL]
+
+
+def test_forecast_without_filter_keeps_company_totals():
+    run = FakeRun()
+    t = make_tools(run, retriever=None, llm=ExplodingLLM())
+    t["forecast"]("What is the forecast for the next weeks?")
+    assert "gold_forecast_weekly" in run.statements[0]
+    assert "GROUP BY week_start" in run.statements[0]
+
+
+def test_prompt_has_forecast_table_and_week_rule():
+    from modules.agents.sql_gen import SYSTEM_PROMPT
+
+    assert "gold_forecast_weekly AS fc" in SYSTEM_PROMPT
+    assert "fc.model_key = m.model_key" in SYSTEM_PROMPT
+    assert "'2026-02-09'" in SYSTEM_PROMPT
