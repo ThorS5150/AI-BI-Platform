@@ -3,9 +3,7 @@
 A chat agent that answers questions about car sales data. It runs on a Databricks Gold layer
 (synthetic data) and lets you choose the LLM: a local model (Ollama), Hugging Face
 (Llama 3.3 70B) or Anthropic (Claude Haiku).
-
  <img src="pictures/ai-bi-demo.gif" alt="Chatbot demo: KPI, RAG, forecast and Power BI views" width="1200" height="800">
-
 ## What's in it
 
 - **LangGraph agent:** a StateGraph with a router node, a tool node and a limit of 4 tool calls per question.
