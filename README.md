@@ -32,6 +32,40 @@ A chat agent that answers questions about car sales data. It runs on a Databrick
 3. Numbers in the summary are compared with the query result. Numbers that do not appear in the result are flagged.
 4. Key results were checked by hand in Databricks (see the evaluation log in `docs/11_agent_evaluation.md`).
 
+## Skills demonstrated
+
+**Agent and LLM engineering**
+- ***LangGraph***: StateGraph with router and tool nodes, loop limit on tool calls
+- Multi-provider ***LLM integration*** (Ollama, Hugging Face, Anthropic) behind one interface
+- ***Prompt design*** with explicit rules, refusal conditions and a retry with the rejection reason
+- Routing design: keyword router, entity, filter and city detection, with tests per route
+- ***RAG*** over policy documents with a score threshold (no source, no answer)
+
+**Data and SQL**
+- Dimensional model work on a Gold layer: fact and dimension joins, correct join paths
+- Text-to-SQL with a read-only guard: single SELECT, table allowlist, shape rules
+- ***KPI*** definitions as fixed SQL, including weighted ratios instead of averages of averages
+- ***Databricks / Spark SQL, Power BI reports*** on the same Gold tables
+- Batch ***forecasting*** output in a table, served to the agent with filters
+
+**Software engineering**
+- ***FastAPI*** backend with typed requests, error handling and health endpoint
+- ***Streamlit*** frontend with provider selection and summary rendering
+- ***Docker*** Compose setup with separate API and web containers and a model cache volume
+- Python packaging, environment config via `.env`, secrets kept out of the repo
+
+**Quality and evaluation**
+- ***Test*** suite with fakes for the LLM and Spark (115 pytest tests, no model or cluster needed)
+- ***Evaluation*** runs with fixed test sets (SQL, entities, 204 city cases) and reference values from Databricks
+- ***Error classification*** (refusal, guard, Spark error, wrong value) and tracking across runs
+- Summary check: numbers in the answer are compared with the query result
+
+**Governance and documentation**
+- Model card with measured limits and known failure modes
+- Design notes per component, decisions recorded with dates
+- Explicit scope statements: synthetic data, no production monitoring
+
+
 ## Known limits
 
 - Local model (Ollama): some answers still have wrong values. Shape rules do not catch them.
