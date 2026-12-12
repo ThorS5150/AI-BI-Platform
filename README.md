@@ -41,6 +41,23 @@ A chat agent that answers questions about car sales data. It runs on a Databrick
 - Routing design: keyword router, entity, filter and city detection, with tests per route
 - ***RAG*** over policy documents with a score threshold (no source, no answer)
 
+**Data science and machine learning**
+- Weekly demand forecast per dealer and model (186 series, 12 weeks), trained offline and scored in batch
+- Model registry with a champion alias: scoring notebooks load the champion, not a fixed version
+- Forecast output written as a Gold table with model version, run ID and timestamp for traceability
+- Sentence embeddings for the RAG index, with a similarity threshold to avoid answers without a source
+- Evaluation of the agent on measured error classes, not only on overall accuracy
+- Documented open points for the forecast: censored demand, seasonal naive baseline, model signature
+- ***Python, pandas and NumPy*** for data preparation and analysis (notebooks)
+- ***LightGBM***: one global demand model across 186 dealer-model series, Poisson objective for unit counts
+- Baseline comparison: 8-week moving average, evaluated with WAPE at model and dealer-model level
+- ***MLflow***: model registry with a champion alias for the forecast
+- ***scikit-learn*** for model and metric work
+- ***Sentence embeddings (sentence-transformers)*** and a **FAISS vector index for RAG***
+- ***PySpark and Delta Lake*** for the Gold layer on ***Databricks***
+- ***Great Expectations*** for data quality checks in the pipeline
+- ***Power BI*** on the same Gold tables for reporting
+
 **Data and SQL**
 - Dimensional model work on a Gold layer: fact and dimension joins, correct join paths
 - Text-to-SQL with a read-only guard: single SELECT, table allowlist, shape rules
